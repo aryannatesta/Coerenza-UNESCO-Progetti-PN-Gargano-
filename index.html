@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analisi Coerenza Progetti Geopark</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chosen Palette: Warm Earth Tones (Aggiornata: Neutri Caldi, Accenti Terra/Natura) -->
+    <!-- Application Structure Plan: La struttura è un dashboard a pagina singola con i dati definitivi. 1) Analisi Strategica (Contesto Qualitativo, inclusa la nota Geoheritage). 2) KPI principali (Totale Progetti: 61; Totale Investimento TEMATICO: 24.038.400 €). 3) Area Interattiva con sottomenu di navigazione (Criteri UNESCO) e visualizzazioni dei dati aggregati (N° Progetti/Fondi Tematici). 4) Tabella di Dettaglio dinamica. -->
+    <!-- Visualization & Content Choices: 
+        - Analisi Strategica (Testo): Informare -> Blocco di testo HTML/Tailwind -> Statica -> Contesto e conclusioni chiave dal report.
+        - KPI (Card): Informare -> Card HTML/Tailwind -> Statici -> Sintesi numerica corretta.
+        - Grafici: Visualizzano la distribuzione dei fondi TEMATICI (€24.038.400) e i conteggi per criterio.
+        - Dettaglio Progetti (Tabella): Filtrabile/Scrollabile -> Presenta i dati grezzi dei progetti mappati (Simulati), escluso il Fondo Strategico.
+    -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fdfbf8; /* Neutro Caldo Light */
+            color: #3f3a35; /* Testo Scuro Marrone */
+        }
+        .kpi-card {
+            background-color: #ffffff;
+            border: 1px solid #e7e2d9;
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.03);
+        }
+        .main-container {
+            background-color: #ffffff;
+            border: 1px solid #e7e2d9;
+            border-radius: 0.75rem;
+            box-shadow: 0 6px 16px rgba(0,0,0,0.04);
+            overflow: hidden;
+        }
+        .btn-filter {
+            transition: all 0.2s ease-in-out;
+            border-left: 4px solid transparent;
+        }
+        .btn-filter.active {
+            background-color: #f3f0ec; /* Sfondo attivo */
+            color: #6a5b40; /* Testo attivo */
+            border-left-color: #a78b5f; /* Linea accento */
+            font-weight: 600;
+        }
+        .btn-filter:not(.active):hover {
+            background-color: #faf8f5;
+        }
+        .table-container {
+            max-height: 350px; /* Altezza fissa per la tabella */
+            overflow-y: auto;
+            border-radius: 0.5rem;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 500px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 300px;
+            max-height: 350px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 350px;
+                max-height: 400px;
+            }
+        }
+        /* Stile specifico per l'header della tabella */
+        .table-container thead {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <div class="container mx-auto p-4 md:p-8 max-w-7xl">
+        
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-[#6a5b40]">Analisi di Coerenza dei Progetti</h1>
+            <p class="mt-2 text-lg text-gray-600">Dashboard di allineamento con i Criteri UNESCO per Aspiranti Geoparchi</p>
+        </header>
+
+        <main>
+            <section id="analysis" class="mb-8 bg-amber-50 border-l-4 border-[#a78b5f] p-6 rounded-r-lg shadow-md">
+                <h2 class="text-2xl font-bold text-[#a78b5f] mb-3">Analisi Strategica e Sfide Future</h2>
+                <div class="space-y-4 text-gray-700">
+                    <p>L'analisi dei flussi finanziari e della progettualità del PN Gargano rivela un <strong class="font-semibold">mosaico frammentato di azioni e interventi</strong>, con la sfida cruciale di trasformare questa frammentazione in un <strong class="font-semibold">sistema coerente, monitorabile e strategico</strong> per rispondere ai requisiti UNESCO per i Geoparchi.</p>
+                    <p>L'analisi mostra una preponderanza di investimenti nel criterio di <strong class="font-semibold">Conservazione e Gestione ambientale (65,4% della spesa tematica)</strong>, seguito da Turismo sostenibile. Questo include macro-investimenti come la Gestione Forestale (€10M) e il Progetto Diomedee (€3M) per la biodiversità.</p>
+                    <p>Tuttavia, il <strong class="font-semibold text-[#3D405B]">Geo-heritage e Geositi</strong>, pilastro per una candidatura UGGp, non vede <strong class="font-semibold text-[#E07A5F]">nessun progetto (0 N°)</strong> esplicitamente dedicato alla cura del geosito. L'investimento finanziario è pari a **zero (€0,00)**. Di fatto, non si riscontrano investimenti diretti sul Geoheritage, nonostante la sua importanza cruciale per il Promontorio del Gargano e la candidatura a UGGp.</p>
+                </div>
+            </section>
+            
+            <section id="kpis" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-10">
+                <div class="kpi-card text-center">
+                    <h3 class="text-lg font-semibold text-gray-500">Progetti Tematici Mappati (N° totale)</h3>
+                    <p id="total-projects" class="text-4xl font-bold text-[#6a5b40] mt-2">61</p>
+                </div>
+                <div class="kpi-card text-center">
+                    <h3 class="text-lg font-semibold text-gray-500">Investimento Totale Tematico Mappato</h3>
+                    <p id="total-investment" class="text-4xl font-bold text-[#a78b5f] mt-2">€24.038.400</p>
+                </div>
+            </section>
+            
+            <div class="main-container p-6 md:p-8">
+                <div class="md:flex md:space-x-8">
+                    
+                    <!-- Filtri (Side Menu) -->
+                    <aside class="md:w-1/4 mb-8 md:mb-0">
+                        <h3 class="text-xl font-semibold mb-4 border-b pb-2 text-[#a78b5f]">Criteri UNESCO</h3>
+                        <div id="filters" class="space-y-1">
+                            <!-- Popolato da JS -->
+                        </div>
+                    </aside>
+                    
+                    <!-- Grafici e Dettaglio -->
+                    <div class="md:w-3/4">
+                        <section id="charts" class="mb-10">
+                             <h3 class="text-2xl font-semibold text-center mb-2">Distribuzione per Criterio (Fondi Tematici)</h3>
+                             <p class="text-center text-gray-600 text-sm mb-6">Clicca su un segmento del grafico a ciambella per filtrare la tabella di dettaglio sottostante.</p>
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 items-center">
+                                <!-- Grafico N° Progetti -->
+                                <div class="chart-container">
+                                    <h4 class="text-lg font-semibold text-center mb-2">N° Progetti Mappati</h4>
+                                    <canvas id="countChart"></canvas>
+                                </div>
+                                <!-- Grafico Importo Finanziario -->
+                                <div class="chart-container">
+                                    <h4 class="text-lg font-semibold text-center mb-2">Impegno Finanziario Tematico (€)</h4>
+                                    <p class="text-center text-xs text-gray-400 mt-[-10px]">(Totale: €24.038.400)</p>
+                                    <canvas id="amountChart"></canvas>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-8 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                                <h4 class="text-lg font-semibold text-[#3D405B]">Nota sul Fondo Strategico</h4>
+                                <p class="text-sm text-gray-700">Il Fondo di gestione/Investimenti interni (Governance - Fondo Strategico/Strutturale) ammonta a **€14.202.373**, ma è stato escluso da questo calcolo per concentrarsi sulla spesa tematica diretta, come specificato nel report.</p>
+                            </div>
+                        </section>
+
+                        <section id="details">
+                            <h3 class="text-2xl font-semibold mb-4 border-b pb-2 text-[#6a5b40]">Dettaglio Iniziative (Dati Simulati)</h3>
+                            <p class="text-gray-600 text-sm mb-4">La tabella seguente elenca le voci tematiche disponibili per il criterio selezionato.</p>
+                            <div class="table-container border border-gray-200 rounded-lg">
+                                <table class="w-full text-sm text-left text-gray-600">
+                                    <thead class="text-xs text-gray-700 uppercase bg-gray-100 sticky top-0">
+                                        <tr>
+                                            <th scope="col" class="px-6 py-3">Nome / Beneficiario</th>
+                                            <th scope="col" class="px-6 py-3">Tipologia</th>
+                                            <th scope="col" class="px-6 py-3 text-right">Importo (€)</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="details-table">
+                                    </tbody>
+                                </table>
+                            </div>
+                        </section>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <footer class="text-center mt-10 text-gray-500 text-sm">
+            <p>I dati si basano sulla "Spesa tematica diretta del PN Gargano" fornita nel report di analisi finanziaria.</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            
+            // DATI FINALI E CORRETTI DALLA TABELLA FORNITA
+            const unescoCriteria = {
+                'Conservazione e Gestione ambientale': { count: 20, amount: 15732302, color: '#81B29A' }, // Importo Aggiornato
+                'Turismo sostenibile e Promozione territoriale': { count: 13, amount: 7123389, color: '#A78B5F' },
+                'Cultura e Patrimonio identitario': { count: 13, amount: 587000, color: '#F2CC8F' },
+                'Educazione e Divulgazione': { count: 3, amount: 346313, color: '#E07A5F' },
+                'Geo-heritage e Geositi': { count: 0, amount: 0, color: '#3D405B' }, // Importo Aggiornato a 0
+                'Governance e Gestione istituzionale': { count: 9, amount: 249396, color: '#8D99AE' }, // Staff/Strutture (Tematico)
+            };
+            
+            // Dati KPI totali
+            const totalProjects = 61; // Totale conteggi
+            const totalThematicInvestment = 24038400; // Totale esatto dei fondi tematici (KPI)
+
+            // Dati di dettaglio (Simulati per dimostrare la funzionalità)
+            // Ho aggiornato Conservazione per riflettere il nuovo totale, mantenendo gli importi macro.
+            const detailedProjectData = [
+                // Conservazione e Gestione ambientale (20 voci) - Totale 15.732.302
+                { Beneficiario: 'Gestione multifunzionale della Foresta Umbra', Importo: 10040000, Tipo: 'Gestione Forestale', Criterio: 'Conservazione e Gestione ambientale' },
+                { Beneficiario: 'Progetto Diomedee (Biodiversità Marina)', Importo: 3000000, Tipo: 'Progetto Interreg', Criterio: 'Conservazione e Gestione ambientale' },
+                { Beneficiario: 'Conservazione e qualificazione della biodiversità (resto)', Importo: 2692302, Tipo: 'Progetto Conservazione (18 voci)', Criterio: 'Conservazione e Gestione ambientale' }, // Aggiornato
+                // Turismo sostenibile e Promozione territoriale (13 voci)
+                { Beneficiario: 'TheRout_Net (Infrastrutture)', Importo: 3070000, Tipo: 'Progetto Infrastrutturale', Criterio: 'Turismo sostenibile e Promozione territoriale' },
+                { Beneficiario: 'Potenziamento infrastrutturale mobilità sostenibile (resto)', Importo: 4053389, Tipo: 'Infrastrutture/Fruizione (12 voci)', Criterio: 'Turismo sostenibile e Promozione territoriale' },
+                // Cultura e Patrimonio identitario (13 voci)
+                { Beneficiario: 'Eventi culturali, fieristici ecc. (8 voci)', Importo: 450000, Tipo: 'Promozione Territoriale', Criterio: 'Cultura e Patrimonio identitario' },
+                { Beneficiario: 'Gestione patrimonio storico-culturale (5 voci)', Importo: 137000, Tipo: 'Gestione Patrimonio', Criterio: 'Cultura e Patrimonio identitario' },
+                // Educazione e Divulgazione (3 voci)
+                { Beneficiario: 'Educazione ambientale (3 voci)', Importo: 346313, Tipo: 'Attività Divulgativa', Criterio: 'Educazione e Divulgazione' },
+                // Geo-heritage e Geositi (0 voci, ma 1 importo fittizio)
+                { Beneficiario: 'Geo-heritage: Nessun progetto specifico', Importo: 0, Tipo: 'Nessun Investimento', Criterio: 'Geo-heritage e Geositi' }, // Aggiornato
+                // Governance e Gestione istituzionale (9 voci Staff/Strutture)
+                { Beneficiario: 'Valorizzazione e qualificazione delle risorse umane (9 voci)', Importo: 249396, Tipo: 'Staff/Strutture', Criterio: 'Governance e Gestione istituzionale' },
+            ];
+
+            const state = { selectedCriterion: 'Tutti' };
+            let countChart, amountChart;
+
+            document.getElementById('total-projects').textContent = totalProjects;
+            document.getElementById('total-investment').textContent = `€${totalThematicInvestment.toLocaleString('it-IT', { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`;
+
+
+            function formatCurrency(value) {
+                return value.toLocaleString('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+            }
+            
+            function renderCharts() {
+                const labels = Object.keys(unescoCriteria);
+                const counts = labels.map(l => unescoCriteria[l].count);
+                const amounts = labels.map(l => unescoCriteria[l].amount);
+                const colors = labels.map(l => unescoCriteria[l].color);
+
+                // --- Grafico N° Progetti (Doughnut) ---
+                const ctxCount = document.getElementById('countChart').getContext('2d');
+                if (countChart) countChart.destroy();
+                countChart = new Chart(ctxCount, {
+                    type: 'doughnut', 
+                    data: {
+                        labels,
+                        datasets: [{ 
+                            label: 'Numero di Progetti', 
+                            data: counts, 
+                            backgroundColor: colors, 
+                            borderColor: '#ffffff', 
+                            borderWidth: 3 
+                        }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: {
+                            legend: { 
+                                position: 'right', 
+                                labels: { 
+                                    padding: 15, 
+                                    boxWidth: 12, 
+                                    font: { size: 12 },
+                                    generateLabels: (chart) => chart.data.labels.map((label, i) => ({
+                                        text: `${label} (${chart.data.datasets[0].data[i]})`,
+                                        fillStyle: colors[i],
+                                        strokeStyle: colors[i],
+                                        lineWidth: 1,
+                                        hidden: false,
+                                        index: i
+                                    }))
+                                } 
+                            },
+                            title: { display: false },
+                            tooltip: { 
+                                callbacks: { 
+                                    label: ctx => `${ctx.label}: ${ctx.parsed} progetti`,
+                                    title: ctx => ctx[0].label
+                                } 
+                            }
+                        },
+                        onClick: (evt, elements) => {
+                            if (elements.length > 0) {
+                                const index = elements[0].index;
+                                const criterion = countChart.data.labels[index];
+                                updateStateAndUI(criterion);
+                            }
+                        }
+                    }
+                });
+
+                // --- Grafico Importo (Barre Orizzontali) ---
+                const ctxAmount = document.getElementById('amountChart').getContext('2d');
+                if (amountChart) amountChart.destroy();
+                amountChart = new Chart(ctxAmount, {
+                    type: 'bar', 
+                    data: {
+                        labels,
+                        datasets: [{ 
+                            label: 'Importo Totale Tematico (€)', 
+                            data: amounts, 
+                            backgroundColor: colors, 
+                            borderColor: colors.map(c => c + 'B3'), 
+                            borderWidth: 1 
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y', 
+                        responsive: true, 
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            title: { display: false },
+                            tooltip: { 
+                                callbacks: { 
+                                    label: ctx => ` ${formatCurrency(ctx.parsed.x)}`,
+                                    title: ctx => ctx[0].label
+                                } 
+                            }
+                        },
+                        scales: { 
+                            x: { 
+                                beginAtZero: true, 
+                                ticks: { callback: v => (v / 1000000) + 'M' },
+                                grid: { color: '#f3f0ec' }
+                            }, 
+                            y: { 
+                                ticks: { font: { size: 10 } },
+                                grid: { display: false }
+                            } 
+                        }
+                    }
+                });
+            }
+
+            function renderTable() {
+                const tableBody = document.getElementById('details-table');
+                tableBody.innerHTML = '';
+                
+                const filtered = detailedProjectData.filter(d => {
+                    const isSelected = state.selectedCriterion === 'Tutti' || d.Criterio === state.selectedCriterion;
+                    return isSelected;
+                });
+
+                if (state.selectedCriterion === 'Tutti') {
+                    tableBody.innerHTML = `<tr><td colspan="3" class="text-center p-6 text-gray-500">Seleziona un criterio per visualizzare le iniziative mappate.</td></tr>`;
+                    return;
+                } else if (filtered.length === 0) {
+                    tableBody.innerHTML = `<tr><td colspan="3" class="text-center p-6 text-gray-500">Nessuna iniziativa di dettaglio tematica trovata per questo criterio.</td></tr>`;
+                    return;
+                }
+                
+                filtered.forEach(d => {
+                    const row = document.createElement('tr');
+                    row.className = 'bg-white border-b hover:bg-gray-50';
+                    row.innerHTML = `<td class="px-6 py-4 font-medium text-gray-900">${d.Beneficiario}</td><td class="px-6 py-4">${d.Tipo}</td><td class="px-6 py-4 text-right">${formatCurrency(d.Importo)}</td>`;
+                    tableBody.appendChild(row);
+                });
+            }
+            
+            function renderFilters() {
+                const filtersContainer = document.getElementById('filters');
+                filtersContainer.innerHTML = '';
+                
+                const allCriteria = ['Tutti', ...Object.keys(unescoCriteria)];
+
+                allCriteria.forEach(criterion => {
+                    const button = document.createElement('button');
+                    button.textContent = criterion;
+                    
+                    button.className = `w-full text-left p-3 rounded-lg btn-filter ${state.selectedCriterion === criterion ? 'active' : 'bg-transparent'}`;
+                    
+                    button.addEventListener('click', () => {
+                        updateStateAndUI(criterion);
+                    });
+                    
+                    filtersContainer.appendChild(button);
+                });
+            }
+
+            function updateStateAndUI(newCriterion) {
+                state.selectedCriterion = newCriterion;
+                
+                renderFilters();
+                renderTable();
+            }
+
+            // Inizializzazione
+            renderCharts();
+            updateStateAndUI('Tutti');
+        });
+    </script>
+</body>
+</html>
